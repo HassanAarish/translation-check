@@ -1,0 +1,19 @@
+{
+  "allowlist": ["Acme Cloud", "Acme Cloud Pro", "OK", "PDF", "Stripe", "View this site in English"],
+  "glossary": {
+    "fr-CA": [
+      { "avoid": "e-mail", "use": "courriel", "note": "Canadian French (OQLF)" },
+      { "avoid": "email", "use": "courriel", "note": "Canadian French (OQLF)" },
+      { "avoid": "mail", "use": "courriel", "note": "Canadian French (OQLF)" },
+      { "avoid": "newsletter", "use": "infolettre", "note": "Canadian French (OQLF)" },
+      { "avoid": "week-end", "use": "fin de semaine", "note": "Canadian French (OQLF)" },
+      { "avoid": "parking", "use": "stationnement", "note": "Canadian French (OQLF)" },
+      { "avoid": "shopping", "use": "magasinage", "note": "Canadian French (OQLF)" },
+      { "avoid": "smartphone", "use": "téléphone intelligent", "note": "Canadian French (OQLF)" },
+      { "avoid": "chatter", "use": "clavarder", "note": "Canadian French (OQLF)" },
+      { "avoid": "login", "use": "connexion", "note": "Use the French term" },
+      { "avoid": "logout", "use": "déconnexion", "note": "Use the French term" },
+      { "avoid": "dashboard", "use": "tableau de bord", "note": "Use the French term" }
+    ]
+  }
+}

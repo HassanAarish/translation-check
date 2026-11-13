@@ -1,0 +1,218 @@
+import { mkdir } from "node:fs/promises";
+import path from "node:path";
+import { chromium } from "playwright";
+import { languageInfo } from "./config.js";
+import { NAME, VERSION } from "./version.js";
+import { readUrl } from "./extract.js";
+import { runRules, runPageRules } from "./checks/rules.js";
+import { isLanguageToolUp, runLanguageTool } from "./checks/languagetool.js";
+import { ollamaModels, runLlm } from "./checks/llm.js";
+import { countBySeverity, mergeIssues, printPage, sortIssues, writeReports } from "./report.js";
+
+const slug = (url) =>
+  url
+    .replace(/^https?:\/\//, "")
+    .replace(/[^\w.-]+/g, "_")
+    .slice(0, 80);
+
+/** Builds the source-language URL for a page: `?lang=en` style, or `/fr/...` -> `/...`. */
+export function guessSourceUrl(url, lang, sourceLang, locale) {
+  const u = new URL(url);
+  if (u.searchParams.has("lang")) {
+    u.searchParams.set("lang", sourceLang);
+    return u.toString();
+  }
+  // "/fr/…", "/fr-ca/…" or "/fr_CA/…" -> "/…"
+  const codes = [locale, lang].filter(Boolean).flatMap((c) => [c, c.replace("-", "_")]);
+  const prefix = new RegExp(`^/(?:${codes.join("|")})(?=/|$)`, "i");
+  if (prefix.test(u.pathname)) {
+    u.pathname = u.pathname.replace(prefix, "") || "/";
+    return u.toString();
+  }
+  return null;
+}
+
+export async function runCheck(urls, opts, config) {
+  const lang = opts.lang;
+  const info = languageInfo(lang, opts.locale);
+  const sourceLang = opts.sourceLang ?? info.other;
+  // Glossary entries for the language ("fr") and for the exact locale ("fr-CA") both apply.
+  const glossary = [...(config.glossary?.[lang] ?? []), ...(config.glossary?.[info.locale] ?? [])];
+  const startedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const outDir = path.resolve(opts.out, startedAt.replace(/[:]/g, "-"));
+  await mkdir(path.join(outDir, "screenshots"), { recursive: true });
+
+  // Which optional checks can run?
+  const checks = ["rules"];
+  const notes = [];
+  let ltLanguage = null;
+  if (opts.languagetool) {
+    ltLanguage = config.languagetool.language?.[info.locale] ?? config.languagetool.language?.[lang] ?? info.locale;
+    if (await isLanguageToolUp(config.languagetool.url)) {
+      checks.push("languagetool");
+    } else {
+      notes.push(
+        `LanguageTool skipped: no server at ${config.languagetool.url} (start it with "docker compose up -d")`,
+      );
+    }
+  }
+  const model = opts.model ?? config.ollama.model;
+  if (opts.llm) {
+    try {
+      const models = await ollamaModels(config.ollama.host);
+      const found = models.some((m) => m === model || m === `${model}:latest`);
+      if (found) checks.push("ai");
+      else notes.push(`AI review skipped: model "${model}" is not installed (run "ollama pull ${model}")`);
+    } catch {
+      notes.push(`AI review skipped: Ollama is not running at ${config.ollama.host} (run "ollama serve")`);
+    }
+  }
+  console.log(`${NAME} v${VERSION}`);
+  for (const note of notes) console.warn(`! ${note}`);
+
+  const browser = await chromium.launch({ headless: !opts.headed });
+  const makeContext = (locale) =>
+    browser.newContext({
+      storageState: opts.auth || undefined,
+      locale,
+      extraHTTPHeaders: { "Accept-Language": locale },
+      viewport: { width: opts.width ?? config.browser.width, height: config.browser.height },
+      ignoreHTTPSErrors: true,
+    });
+  const context = await makeContext(info.locale);
+  const sourceContext =
+    opts.compare && sourceLang ? await makeContext(languageInfo(sourceLang).locale) : null;
+
+  const pages = [];
+  try {
+    for (const url of urls) {
+      console.log(`\n→ Reading ${url}`);
+      const result = {
+        url,
+        title: "",
+        htmlLang: "",
+        segments: [],
+        issues: [],
+        counts: { high: 0, medium: 0, low: 0 },
+        skipped: [...notes],
+      };
+      try {
+        const screenshot = path.join("screenshots", `${pages.length + 1}-${slug(url)}.png`);
+        const page = await readUrl(context, url, {
+          ...config.browser,
+          waitFor: opts.waitFor,
+          ignoreSelectors: config.ignoreSelectors ?? [],
+          screenshotPath: opts.screenshots ? path.join(outDir, screenshot) : null,
+        });
+        Object.assign(result, {
+          title: page.title,
+          htmlLang: page.htmlLang,
+          finalUrl: page.finalUrl,
+          status: page.status,
+          segments: page.segments,
+          screenshot: opts.screenshots ? screenshot : null,
+        });
+        if (page.status && page.status >= 400) {
+          result.skipped.push(`the page answered HTTP ${page.status}`);
+        }
+        if (/\/(login|signin|sign-in)\b/i.test(page.finalUrl) && !/\/(login|signin|sign-in)\b/i.test(url)) {
+          result.skipped.push(
+            "the page redirected to a login screen — save a session with the login command and pass --auth",
+          );
+        }
+        console.log(`  ${page.segments.length} texts read`);
+
+        // Optional: the same page in the source language, to spot texts that were not translated.
+        let sourceTexts = null;
+        const sourceUrl = opts.compare ? (opts.source ?? guessSourceUrl(url, lang, sourceLang, info.locale)) : null;
+        if (opts.compare && !sourceUrl) {
+          result.skipped.push("comparison skipped: could not guess the source-language URL (use --source)");
+        }
+        if (sourceUrl && sourceContext) {
+          console.log(`  comparing with ${sourceUrl}`);
+          const source = await readUrl(sourceContext, sourceUrl, {
+            ...config.browser,
+            waitFor: opts.waitFor,
+            ignoreSelectors: config.ignoreSelectors ?? [],
+          });
+          sourceTexts = new Set(source.segments.map((s) => s.text));
+          result.sourceUrl = sourceUrl;
+        }
+
+        const issues = [
+          ...runPageRules(page, { lang }),
+          ...runRules(page.segments, {
+            lang,
+            sourceLang,
+            allowlist: config.allowlist,
+            sameInBoth: config.sameInBoth,
+            sourceTexts,
+            glossary,
+          }),
+        ];
+        // Texts already known to be untranslated are not sent for spelling checks in the wrong language.
+        const untranslated = new Set(issues.filter((i) => i.type === "untranslated").map((i) => i.segmentId));
+        if (checks.includes("languagetool")) {
+          console.log("  LanguageTool…");
+          try {
+            issues.push(
+              ...(await runLanguageTool(
+                page.segments.filter((s) => !untranslated.has(s.id)),
+                { ...config.languagetool, language: ltLanguage, fallbackLanguage: lang, allowlist: config.allowlist },
+              )),
+            );
+          } catch (error) {
+            result.skipped.push(`LanguageTool failed: ${error.message}`);
+          }
+        }
+        if (checks.includes("ai") && page.segments.length) {
+          try {
+            issues.push(
+              ...(await runLlm(page.segments, {
+                ...config.ollama,
+                model,
+                language: info.name,
+                variant: info.variant,
+                allowlist: config.allowlist,
+                glossary,
+                url,
+                title: page.title,
+                onProgress: (n, total) => process.stdout.write(`\r  AI review: batch ${n}/${total}…`),
+              })),
+            );
+            process.stdout.write("\n");
+          } catch (error) {
+            process.stdout.write("\n");
+            result.skipped.push(`AI review failed: ${error.message}`);
+          }
+        }
+        result.issues = sortIssues(mergeIssues(issues), page.segments);
+        result.counts = countBySeverity(result.issues);
+      } catch (error) {
+        result.error = error.message.split("\n")[0];
+        console.error(`  ✗ ${result.error}`);
+      }
+      pages.push(result);
+      printPage(result);
+    }
+  } finally {
+    await browser.close();
+  }
+
+  const run = {
+    tool: NAME,
+    version: VERSION,
+    startedAt,
+    language: lang,
+    languageName: info.variant,
+    checks,
+    model: checks.includes("ai") ? model : null,
+    pages,
+  };
+  await writeReports(outDir, run);
+  const total = countBySeverity(pages.flatMap((p) => p.issues));
+  console.log(`\n${"═".repeat(80)}`);
+  console.log(`Done: ${total.high} high · ${total.medium} medium · ${total.low} low`);
+  console.log(`Report: ${path.join(outDir, "report.html")}`);
+  return { run, total, failed: pages.some((p) => p.error) };
+}

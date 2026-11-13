@@ -1,0 +1,64 @@
+{
+  "name": "translation-check",
+  "version": "0.1.0",
+  "description": "Point it at a URL and a language: it opens the page in a real browser, reads every text from top to bottom and reports translation problems — text left untranslated, wrong number/money/date formats, placeholder leaks, spelling and grammar, and an AI review. Runs locally and free with Playwright, LanguageTool and Ollama.",
+  "type": "module",
+  "main": "src/check.js",
+  "bin": {
+    "translation-check": "src/cli.js"
+  },
+  "files": [
+    "src/",
+    "examples/",
+    "translator.config.json",
+    "docker-compose.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "setup": "playwright install chromium",
+    "check": "node src/cli.js check",
+    "login": "node src/cli.js login",
+    "test": "node --test tests/*.test.js",
+    "version": "node scripts/changelog.mjs && (git add CHANGELOG.md || true)"
+  },
+  "keywords": [
+    "i18n",
+    "l10n",
+    "translation",
+    "localization",
+    "internationalization",
+    "translation-qa",
+    "localization-testing",
+    "linguistic-qa",
+    "french",
+    "canadian-french",
+    "untranslated-strings",
+    "language-detection",
+    "playwright",
+    "languagetool",
+    "ollama",
+    "llm",
+    "local-llm",
+    "accessibility",
+    "seo",
+    "cli"
+  ],
+  "author": "Aarish Jafri (https://github.com/HassanAarish)",
+  "license": "MIT",
+  "homepage": "https://github.com/HassanAarish/translation-check#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HassanAarish/translation-check.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HassanAarish/translation-check/issues"
+  },
+  "engines": {
+    "node": ">=22.4"
+  },
+  "dependencies": {
+    "playwright": "^1.65.0"
+  }
+}

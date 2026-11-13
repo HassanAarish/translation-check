@@ -1,0 +1,13 @@
+{
+  "allowlist": ["Acme Cloud", "Acme Cloud Pro", "Starter", "Business", "OK", "PDF", "Stripe"],
+  "sameInBoth": ["date", "total", "type", "message", "description", "notes", "options", "actions", "contact"],
+  "ignoreSelectors": ["[data-translation-check=ignore]", ".user-generated", "#chat-widget"],
+  "glossary": {
+    "fr": [
+      { "avoid": "Basique", "use": "Starter", "note": "Plan names are never translated" },
+      { "avoid": "souscription", "use": "abonnement", "note": "Product terminology" }
+    ]
+  },
+  "ollama": { "model": "mistral-small" },
+  "browser": { "extraWaitMs": 3000 }
+}

@@ -1,0 +1,14 @@
+# Optional: LanguageTool for French/English spelling and grammar, running locally.
+#   docker compose up -d        # start (first start downloads the image, ~300 MB)
+#   docker compose down         # stop
+# The AI review uses Ollama, installed directly on the machine (https://ollama.com).
+services:
+  languagetool:
+    image: erikvl87/languagetool:latest
+    container_name: translation-check-languagetool
+    ports:
+      - "8010:8010"
+    environment:
+      Java_Xms: 512m
+      Java_Xmx: 2g
+    restart: unless-stopped
