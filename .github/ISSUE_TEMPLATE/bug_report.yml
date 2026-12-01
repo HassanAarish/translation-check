@@ -1,0 +1,56 @@
+name: Bug report
+description: The tool crashes, can't read a page, or behaves unexpectedly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please search [existing issues](https://github.com/HassanAarish/translation-check/issues) first.
+        - **Correct text flagged, or a real problem missed?** Use the [false positive form](https://github.com/HassanAarish/translation-check/issues/new?template=false_positive.yml) instead.
+        - **Remove private URLs, tokens and personal data** from anything you paste. Never attach files from your `auth/` folder.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command you ran
+      description: The full command, with private URLs replaced.
+      placeholder: translation-check check https://example.com/fr/pricing --lang fr-CA --no-llm
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Terminal output or error
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: translation-check version
+      description: Output of `translation-check --version`
+      placeholder: e.g. 0.1.1
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version and operating system
+      placeholder: e.g. Node 24.15, Ubuntu 24.04
+    validations:
+      required: true
+  - type: input
+    id: extras
+    attributes:
+      label: LanguageTool / Ollama model (if involved)
+      placeholder: e.g. Ollama qwen3:8b

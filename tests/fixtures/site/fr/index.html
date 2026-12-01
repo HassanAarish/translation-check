@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Test page for scripts/smoke-test.mjs. Each problem below is planted on purpose. -->
+<html lang="fr">
+  <head><title>Tarifs</title></head>
+  <body>
+    <h1>Nos tarifs</h1>
+    <p>Choisissez le forfait qui vous convient.</p>
+    <!-- untranslated: identical to the English page -->
+    <button>Subscribe now</button>
+    <!-- format: English money format on a French page -->
+    <p>Prix : $12.99 par mois</p>
+    <!-- placeholder: never filled in -->
+    <p>Vous avez {count} messages</p>
+    <!-- must NOT be reported: ignored on purpose -->
+    <p data-translation-check="ignore">This English text is ignored</p>
+  </body>
+</html>

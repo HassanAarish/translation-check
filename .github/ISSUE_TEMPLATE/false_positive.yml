@@ -1,0 +1,66 @@
+name: False positive or missed problem
+description: Correct text was flagged, or a real translation problem wasn't found
+labels: ["false positive"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        False positives matter most: a report full of noise gets ignored. Thanks for helping make it accurate.
+        Remove private URLs and personal data from what you paste.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem is it?
+      options:
+        - Correct text was flagged (false positive)
+        - A real problem was not found (missed)
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: Exact text on the page
+      description: Copy it exactly, including punctuation and spaces.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: check
+    attributes:
+      label: Which check reported it (or should have)?
+      description: Shown in the report next to each issue.
+      options:
+        - rules
+        - languagetool
+        - ai (AI review)
+        - not sure
+    validations:
+      required: true
+  - type: input
+    id: issue
+    attributes:
+      label: The reported problem (for a false positive)
+      description: The "Problem" text from the report.
+      placeholder: Identical to the text on the source-language page — probably not translated.
+  - type: input
+    id: lang
+    attributes:
+      label: Language options
+      description: The `--lang` (and `--source-lang`, if used) you passed.
+      placeholder: --lang fr-CA
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it correct, or why is it a problem?
+      description: For example "'Total' is spelled the same in French", or "this should be 'courriel' in Canadian French".
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: translation-check version
+      placeholder: e.g. 0.1.1
+    validations:
+      required: true

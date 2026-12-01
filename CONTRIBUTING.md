@@ -4,14 +4,15 @@ Thanks for helping improve translation-check. Bug reports, false-positive report
 
 ## Reporting a problem
 
-Open an [issue](https://github.com/HassanAarish/translation-check/issues) with:
+Use the forms, which ask for everything needed:
 
-- the command you ran (remove private URLs or tokens)
-- what you expected and what happened
-- for a **false positive** or a **missed problem**: the exact text on the page, the language (`--lang`), and which check reported it (`rules`, `languagetool` or `ai`)
-- your Node.js version, and the Ollama model if the AI review is involved
+- [**Bug report**](https://github.com/HassanAarish/translation-check/issues/new?template=bug_report.yml): the tool crashes, misreads a page, or behaves unexpectedly.
+- [**False positive or missed problem**](https://github.com/HassanAarish/translation-check/issues/new?template=false_positive.yml): correct text was flagged, or a real translation problem wasn't. Include the exact text on the page, the language (`--lang`), and which check reported it (`rules`, `languagetool` or `ai`).
+- [**Feature request**](https://github.com/HassanAarish/translation-check/issues/new?template=feature_request.yml).
 
-Never attach files from the `auth/` folder. They contain login tokens.
+Remove private URLs and tokens from anything you paste. Never attach files from the `auth/` folder: they contain login tokens. Security problems go through [SECURITY.md](SECURITY.md), not public issues.
+
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Development setup
 
@@ -21,6 +22,7 @@ cd translation-check
 npm install
 npm run setup        # Chromium for Playwright
 npm test             # unit tests, no browser needed
+npm run check -- https://example.com/fr/pricing   # try it on a real page
 ```
 
 Optional, to run every check locally:
@@ -30,7 +32,7 @@ docker compose up -d     # LanguageTool on http://localhost:8010
 ollama pull qwen3:8b     # AI review
 ```
 
-Requires Node.js 22.4 or newer. The project uses plain JavaScript (ES modules) and has only one runtime dependency, Playwright. Please keep it that way. Use Node's built-ins (`fetch`, `node:test`, `util.parseArgs`) rather than adding packages.
+Requires Node.js 22.4 or newer (the repository has an `.nvmrc`, so `nvm use` picks a suitable version). The project uses plain JavaScript (ES modules) and has only one runtime dependency, Playwright. Please keep it that way. Use Node's built-ins (`fetch`, `node:test`, `util.parseArgs`) rather than adding packages.
 
 ## Where things live
 
@@ -43,6 +45,9 @@ Requires Node.js 22.4 or newer. The project uses plain JavaScript (ES modules) a
 | `src/checks/languagetool.js` | Spelling and grammar |
 | `src/checks/llm.js` | AI review through Ollama |
 | `src/report.js` | Terminal, JSON and HTML reports |
+| `src/login.js` | The `login` command: saves a signed-in session |
+| `src/setup.js` | The `setup` command: downloads the browser |
+| `src/version.js` | Name and version, read from `package.json` |
 | `src/wordlists.js` | Word lists used to detect the language of a text |
 | `translator.config.json` | Generic defaults. Keep project-specific names out of it. |
 
@@ -68,7 +73,9 @@ Requires Node.js 22.4 or newer. The project uses plain JavaScript (ES modules) a
 3. Run `npm test`, and run the tool on at least one real page.
 4. Add a line under **[Unreleased]** in `CHANGELOG.md`. Don't add a version number: it is filled in when a release is made.
 5. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages, e.g. `fix(rules): ignore times in 24-hour format`.
-6. Open the pull request and describe what changed and how you tested it.
+6. Open the pull request and fill in the template: what changed and how you tested it.
+
+CI runs `npm test` on Node 22 and 24 for every pull request, and it must pass before merging.
 
 ## Releasing (maintainers)
 
@@ -80,6 +87,10 @@ git push --follow-tags
 ```
 
 `npm version` bumps `package.json`. Then `scripts/changelog.mjs` moves the **[Unreleased]** notes under the new version with today's date and updates the links, and npm commits and tags `vX.Y.Z`.
+
+Then, on GitHub, create a release for the `vX.Y.Z` tag, paste in that version's changelog notes, and click **Publish release**. That starts the [Publish to npm](.github/workflows/publish.yml) workflow. It checks that the tag matches `package.json`, runs the tests, and publishes `@aarishjafri/translation-check` to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers) with provenance, so no npm token is needed. Follow it in the **Actions** tab. If it fails, nothing is published; fix the problem and use **Re-run jobs**.
+
+Dependency updates arrive as Dependabot pull requests every Monday. Merge them once CI is green. After a Playwright update, run `npm run setup` again locally to get the matching browser.
 
 ## License
 

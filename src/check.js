@@ -40,7 +40,6 @@ export async function runCheck(urls, opts, config) {
   const glossary = [...(config.glossary?.[lang] ?? []), ...(config.glossary?.[info.locale] ?? [])];
   const startedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   const outDir = path.resolve(opts.out, startedAt.replace(/[:]/g, "-"));
-  await mkdir(path.join(outDir, "screenshots"), { recursive: true });
 
   // Which optional checks can run?
   const checks = ["rules"];
@@ -71,6 +70,8 @@ export async function runCheck(urls, opts, config) {
   for (const note of notes) console.warn(`! ${note}`);
 
   const browser = await chromium.launch({ headless: !opts.headed });
+  // Created only once the browser has started, so a failed start leaves no empty report folder.
+  await mkdir(path.join(outDir, "screenshots"), { recursive: true });
   const makeContext = (locale) =>
     browser.newContext({
       storageState: opts.auth || undefined,

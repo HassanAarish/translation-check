@@ -1,15 +1,19 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { parseArgs } from "node:util";
-import { loadConfig, parseLang, ROOT } from "./config.js";
-import { VERSION } from "./version.js";
+import { loadConfig, parseLang } from "./config.js";
+import { PACKAGE, VERSION } from "./version.js";
+import { isMissingBrowser } from "./setup.js";
 
 const HELP = `translation-check v${VERSION} — reads a web page from top to bottom and reports translation problems.
 
 Usage
-  npm run check -- <url> [more urls] [options]
-  npm run login -- <url> --save auth/app.json
+  translation-check setup                          Download the browser (once, about 150 MB)
+  translation-check check <url> [more urls] [options]
+  translation-check login <url> --save auth/app.json
+
+  Without installing: npx ${PACKAGE} <command> …
+  In a clone of the repository: npm run setup / npm run check -- <url> / npm run login -- <url>
 
 Check options
   -l, --lang <code>       Language the page should be in: fr, fr-CA, en-GB… (default: fr)
@@ -26,17 +30,17 @@ Check options
       --width <px>        Browser width (e.g. 390 to check the mobile layout)
       --no-screenshots    Do not save full-page screenshots
       --headed            Show the browser while it works
-  -o, --out <dir>         Where to write reports (default: reports)
+  -o, --out <dir>         Where to write reports (default: reports, in the current folder)
   -c, --config <file>     Extra config merged over translator.config.json
       --fail-on <level>   Exit with code 1 when issues of this level or worse exist: high|medium|low|never (default: high)
   -h, --help
   -v, --version
 
 Examples
-  npm run check -- https://example.com/fr/pricing
-  npm run check -- https://example.com/fr-ca/pricing --lang fr-CA
-  npm run check -- "http://localhost:5173/dashboard?lang=fr" --auth auth/app.json
-  npm run check -- --file urls.txt --no-llm
+  translation-check check https://example.com/fr/pricing
+  translation-check check https://example.com/fr-ca/pricing --lang fr-CA
+  translation-check check "http://localhost:5173/dashboard?lang=fr" --auth auth/app.json
+  translation-check check --file urls.txt --no-llm
 `;
 
 async function main() {
@@ -50,19 +54,24 @@ async function main() {
     return 0;
   }
 
+  if (command === "setup") {
+    const { runSetup } = await import("./setup.js");
+    return runSetup();
+  }
+
   if (command === "login") {
     const { values, positionals } = parseArgs({
       args: rest,
       allowPositionals: true,
       options: { save: { type: "string", short: "s", default: "auth/session.json" } },
     });
-    if (!positionals[0]) throw new Error("Give the login page URL, e.g. npm run login -- http://localhost:5173/login");
+    if (!positionals[0]) throw new Error("Give the login page URL, e.g. translation-check login http://localhost:5173/login");
     const { runLogin } = await import("./login.js");
     await runLogin(positionals[0], values.save);
     return 0;
   }
 
-  if (command !== "check") throw new Error(`Unknown command "${command}". Use "check" or "login".`);
+  if (command !== "check") throw new Error(`Unknown command "${command}". Use "check", "login" or "setup".`);
 
   const { values, positionals } = parseArgs({
     args: rest,
@@ -82,7 +91,9 @@ async function main() {
       width: { type: "string" },
       screenshots: { type: "boolean", default: true },
       headed: { type: "boolean", default: false },
-      out: { type: "string", short: "o", default: path.join(ROOT, "reports") },
+      // Relative to where the command is run, not to where the package is installed
+      // (which, after `npm install`, is somewhere inside node_modules).
+      out: { type: "string", short: "o", default: "reports" },
       config: { type: "string", short: "c" },
       "fail-on": { type: "string", default: "high" },
       help: { type: "boolean", short: "h" },
@@ -144,7 +155,16 @@ async function main() {
 main().then(
   (code) => process.exit(code),
   (error) => {
-    console.error(`Error: ${error.message}`);
+    if (isMissingBrowser(error)) {
+      console.error(
+        `Error: the browser used to read pages isn't installed yet.\n` +
+          `Run this once, then try again:\n\n` +
+          `  translation-check setup\n\n` +
+          `(or "npx ${PACKAGE} setup" if you run it with npx, or "npm run setup" in a clone of the repository)`,
+      );
+    } else {
+      console.error(`Error: ${error.message}`);
+    }
     process.exit(2);
   },
 );

@@ -1,0 +1,46 @@
+name: Publish to npm
+
+# Runs when you publish a GitHub release (Releases → Draft a new release → Publish).
+# Uses npm trusted publishing: no npm token or passkey is needed. npm verifies
+# that the package was built by this workflow in this repository.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # lets npm verify this workflow (trusted publishing + provenance)
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ github.event.release.tag_name }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # No `registry-url` here on purpose: it writes an .npmrc with a token
+      # placeholder that overrides trusted publishing and makes `npm publish`
+      # fail. npm uses https://registry.npmjs.org by default.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Trusted publishing needs a recent npm CLI
+      - run: npm install -g npm@latest
+
+      - name: Check the release tag matches package.json
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          VERSION="v$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "::error::Release tag $TAG does not match package.json version $VERSION. Run 'npm version' and push the tag before creating the release."
+            exit 1
+          fi
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm publish --provenance

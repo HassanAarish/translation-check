@@ -6,6 +6,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+First release on npm, as [`@aarishjafri/translation-check`](https://www.npmjs.com/package/@aarishjafri/translation-check). The name `translation-check` was already taken on npm. The command is still `translation-check`.
+
+### Added
+
+- `setup` command (`translation-check setup`) that downloads the browser used to read pages, matching the installed Playwright version.
+- A clear message saying to run `setup` when the browser isn't installed yet, instead of Playwright's error.
+- Install instructions for npm (`npm install -g`, `npx`, or as a dev dependency), and a CI example.
+- An end-to-end smoke test in a real browser (`npm run test:smoke`), run in CI with the unit tests on Node 22 and 24.
+- Releases are published to npm automatically from GitHub Actions with provenance, using npm trusted publishing.
+- Dependabot, issue forms (bug, false positive or missed problem, feature request), a pull request template, `CODE_OF_CONDUCT.md`, `SECURITY.md` and `.nvmrc`.
+
+### Fixed
+
+- Reports are saved in `reports/` in the folder the command is run from. Before, they went inside the package's install folder, which after `npm install` is inside `node_modules`, or fails with a permission error for a global install.
+- A run that fails before the browser starts no longer leaves an empty report folder.
+- After `login`, the message no longer claims `auth/` is git-ignored. That's only true in this repository, so it now says to add the folder to `.gitignore`.
+- `package-lock.json` had a stale version (`1.0.0`).
+
+### Changed
+
+- Help text, README and error messages use the `translation-check <command>` form, which works after installing from npm. In a clone, `npm run check -- …` still works.
+- README links use full GitHub addresses, so they also work on the npm page.
+
 ## [0.1.0] - 2026-11-13
 
 First public release.

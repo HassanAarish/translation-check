@@ -1,0 +1,30 @@
+# Dependabot opens pull requests to keep dependencies up to date.
+# CI (including the real-browser smoke test) runs on each one: merge it once the checks are green.
+# Docs: https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+updates:
+  # npm packages: Playwright is the only dependency
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "chore(deps)"
+
+  # Actions used in .github/workflows (e.g. actions/checkout)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels:
+      - dependencies
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

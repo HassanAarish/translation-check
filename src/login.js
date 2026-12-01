@@ -20,5 +20,8 @@ export async function runLogin(url, savePath) {
   await context.storageState({ path: target });
   await browser.close();
   console.log(`Session saved to ${target}`);
-  console.log("It contains your login tokens: keep it private (the auth/ folder is git-ignored).");
+  console.log(
+    "It contains your login tokens: keep it private. If this folder is a git repository, add " +
+      `"${path.relative(process.cwd(), path.dirname(target)) || "."}/" to .gitignore so it's never committed.`,
+  );
 }

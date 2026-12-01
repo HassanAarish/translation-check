@@ -1,5 +1,5 @@
 {
-  "name": "translation-check",
+  "name": "@aarishjafri/translation-check",
   "version": "0.1.0",
   "description": "Point it at a URL and a language: it opens the page in a real browser, reads every text from top to bottom and reports translation problems — text left untranslated, wrong number/money/date formats, placeholder leaks, spelling and grammar, and an AI review. Runs locally and free with Playwright, LanguageTool and Ollama.",
   "type": "module",
@@ -17,11 +17,12 @@
     "LICENSE"
   ],
   "scripts": {
-    "setup": "playwright install chromium",
+    "setup": "node src/cli.js setup",
     "check": "node src/cli.js check",
     "login": "node src/cli.js login",
     "test": "node --test tests/*.test.js",
-    "version": "node scripts/changelog.mjs && (git add CHANGELOG.md || true)"
+    "version": "node scripts/changelog.mjs && (git add CHANGELOG.md || true)",
+    "test:smoke": "node scripts/smoke-test.mjs"
   },
   "keywords": [
     "i18n",
@@ -60,5 +61,8 @@
   },
   "dependencies": {
     "playwright": "^1.65.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
