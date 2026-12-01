@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-01
+
 ### Fixed
 
 - In `report.html`, the "high" severity badges showed no text: the text was red on a red background. They now read "high" in white, like the other badges.
@@ -62,6 +64,7 @@ First public release.
 - Options for several URLs or a URL file, phone width, waiting for an element, a headed browser, and CI exit codes (`--fail-on`).
 - Unit tests (`npm test`) for the rules, segment merging, LanguageTool offset mapping, URL guessing and config merging.
 
-[Unreleased]: https://github.com/HassanAarish/translation-check/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/HassanAarish/translation-check/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/HassanAarish/translation-check/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/HassanAarish/translation-check/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/HassanAarish/translation-check/releases/tag/v0.1.0
