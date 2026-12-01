@@ -1,6 +1,6 @@
 {
   "name": "@aarishjafri/translation-check",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Point it at a URL and a language: it opens the page in a real browser, reads every text from top to bottom and reports translation problems — text left untranslated, wrong number/money/date formats, placeholder leaks, spelling and grammar, and an AI review. Runs locally and free with Playwright, LanguageTool and Ollama.",
   "type": "module",
   "main": "src/check.js",

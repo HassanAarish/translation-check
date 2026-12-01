@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
 First release on npm, as [`@aarishjafri/translation-check`](https://www.npmjs.com/package/@aarishjafri/translation-check). The name `translation-check` was already taken on npm. The command is still `translation-check`.
 
 ### Added
@@ -56,5 +58,6 @@ First public release.
 - Options for several URLs or a URL file, phone width, waiting for an element, a headed browser, and CI exit codes (`--fail-on`).
 - Unit tests (`npm test`) for the rules, segment merging, LanguageTool offset mapping, URL guessing and config merging.
 
-[Unreleased]: https://github.com/HassanAarish/translation-check/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/HassanAarish/translation-check/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/HassanAarish/translation-check/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/HassanAarish/translation-check/releases/tag/v0.1.0
