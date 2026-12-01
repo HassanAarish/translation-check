@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- In `report.html`, the "high" severity badges showed no text: the text was red on a red background. They now read "high" in white, like the other badges.
+
 ## [0.1.1] - 2026-12-01
 
 First release on npm, as [`@aarishjafri/translation-check`](https://www.npmjs.com/package/@aarishjafri/translation-check). The name `translation-check` was already taken on npm. The command is still `translation-check`.

@@ -106,7 +106,7 @@ export async function writeReports(dir, run) {
   .muted{color:#6b7280;font-size:12px;font-weight:400} .fix{color:#116329;margin-top:4px}
   .badge{display:inline-block;padding:1px 8px;border-radius:10px;color:#fff;font-size:12px}
   .badge.high{background:#cf222e} .badge.medium{background:#bf8700} .badge.low{background:#0969da}
-  strong.high,.high{color:#cf222e} strong.medium{color:#9a6700} strong.low{color:#0969da}
+  strong.high,p.high{color:#cf222e} strong.medium{color:#9a6700} strong.low{color:#0969da}
   .filters{margin:12px 0;display:flex;gap:16px} details{margin-top:10px} li{margin:2px 0}
 </style></head><body>
 <h1>Translation check — ${esc(run.languageName)}</h1>
