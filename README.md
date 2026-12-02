@@ -228,4 +228,4 @@ Everyone taking part is expected to follow the [Code of Conduct](https://github.
 
 ## License
 
-[MIT](https://github.com/HassanAarish/translation-check/blob/main/LICENSE) © 2026 [Aarish Jafri](https://portfolio-iota-swart-uusi40h021.vercel.app/)
+[MIT](https://github.com/HassanAarish/translation-check/blob/main/LICENSE) © 2026 [Aarish Jafri](https://aarishjafri-dev.vercel.app/)
