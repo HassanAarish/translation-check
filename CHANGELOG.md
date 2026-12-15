@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-15
+
 ### Fixed
 
 - `--width 390px` (or any value that isn't a positive whole number) gave a cryptic browser error. It's now refused with a clear message and exit code 2.
@@ -82,7 +84,8 @@ First public release.
 - Options for several URLs or a URL file, phone width, waiting for an element, a headed browser, and CI exit codes (`--fail-on`).
 - Unit tests (`npm test`) for the rules, segment merging, LanguageTool offset mapping, URL guessing and config merging.
 
-[Unreleased]: https://github.com/HassanAarish/translation-check/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/HassanAarish/translation-check/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/HassanAarish/translation-check/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/HassanAarish/translation-check/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/HassanAarish/translation-check/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/HassanAarish/translation-check/compare/v0.1.0...v0.1.1
