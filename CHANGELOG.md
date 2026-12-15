@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- A check could hang forever on a page that loads more content as you scroll (a feed, an endless list): scrolling down never reached the bottom. Scrolling now stops after 60 steps or 15 seconds.
+- Labels on `<svg>` icons (`aria-label`, `title`) were read even inside areas excluded with `ignoreSelectors` or `data-translation-check="ignore"`, and could be reported as untranslated. They're now skipped there. An icon's own label is still read elsewhere, and labels on the shapes inside an icon still aren't.
+- With `--compare`, if the source-language page failed to load (a timeout, a DNS error, a missing `--wait-for` element), the target page was reported as failed and lost its results, and the run exited with code 2. Now only the comparison is skipped, with a note saying why.
+- With `--compare`, a source-language page that answered 404 or 500 was still compared against (its texts were an error page's). The comparison is now skipped, with a note.
+
 ## [0.1.2] - 2026-12-01
 
 ### Fixed

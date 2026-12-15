@@ -32,6 +32,25 @@ export function guessSourceUrl(url, lang, sourceLang, locale) {
   return null;
 }
 
+/**
+ * Reads the source-language page for the comparison. Returns `{ texts }`, or `{ skipped }`
+ * with the reason when it can't be used: it failed to load (a timeout, a missing `--wait-for`
+ * element) or answered with an error status (its texts would be an error page's). Either
+ * way the target page is still checked; only the comparison is skipped.
+ */
+export async function readSourceTexts(context, sourceUrl, options, read = readUrl) {
+  let source;
+  try {
+    source = await read(context, sourceUrl, options);
+  } catch (error) {
+    return { skipped: `comparison skipped: could not read ${sourceUrl} (${error.message.split("\n")[0]})` };
+  }
+  if (source.status && source.status >= 400) {
+    return { skipped: `comparison skipped: ${sourceUrl} answered HTTP ${source.status}` };
+  }
+  return { texts: new Set(source.segments.map((s) => s.text)) };
+}
+
 export async function runCheck(urls, opts, config) {
   const lang = opts.lang;
   const info = languageInfo(lang, opts.locale);
@@ -131,13 +150,18 @@ export async function runCheck(urls, opts, config) {
         }
         if (sourceUrl && sourceContext) {
           console.log(`  comparing with ${sourceUrl}`);
-          const source = await readUrl(sourceContext, sourceUrl, {
+          const compared = await readSourceTexts(sourceContext, sourceUrl, {
             ...config.browser,
             waitFor: opts.waitFor,
             ignoreSelectors: config.ignoreSelectors ?? [],
           });
-          sourceTexts = new Set(source.segments.map((s) => s.text));
-          result.sourceUrl = sourceUrl;
+          if (compared.texts) {
+            sourceTexts = compared.texts;
+            result.sourceUrl = sourceUrl;
+          } else {
+            result.skipped.push(compared.skipped);
+            console.warn(`  ! ${compared.skipped}`);
+          }
         }
 
         const issues = [
