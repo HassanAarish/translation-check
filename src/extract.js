@@ -4,15 +4,26 @@
  * select options, the page title and meta description.
  */
 
-async function autoScroll(page) {
-  await page.evaluate(async () => {
+/** Scrolling stops after this many steps or this long, whichever comes first. */
+export const SCROLL_LIMITS = { maxSteps: 60, maxMs: 15_000 };
+
+/**
+ * Scrolls down the page so lazy-loaded content appears. The height is read again at every
+ * step (lazy sections make the page taller), so on a page that keeps loading more as you
+ * scroll (a feed, an endless list) it would never reach the bottom: the limits stop it.
+ */
+export async function autoScroll(page, limits = SCROLL_LIMITS) {
+  await page.evaluate(async ({ maxSteps, maxMs }) => {
     const step = Math.max(400, Math.floor(window.innerHeight * 0.8));
-    for (let y = 0; y < document.body.scrollHeight; y += step) {
+    const started = Date.now();
+    let steps = 0;
+    for (let y = 0; y < document.body.scrollHeight && steps < maxSteps && Date.now() - started < maxMs; y += step) {
       window.scrollTo(0, y);
+      steps += 1;
       await new Promise((r) => setTimeout(r, 150));
     }
     window.scrollTo(0, 0);
-  });
+  }, limits);
 }
 
 /** Runs inside the browser. Must be self-contained. */
@@ -133,7 +144,10 @@ function readPage(ignoreSelectors) {
   ];
   for (const [attr, kind] of ATTRS) {
     for (const el of document.body.querySelectorAll(`[${attr}]`)) {
-      if (isIgnored(el) && el.tagName.toLowerCase() !== "svg") continue;
+      // An <svg>'s own label (an icon's aria-label) is read; the shapes inside it aren't.
+      // Areas the user ignored are skipped either way.
+      const insideSvg = el.tagName.toLowerCase() !== "svg" && !!el.closest("svg");
+      if ((ignore && el.closest(ignore)) || insideSvg) continue;
       push(el.getAttribute(attr), el, kind);
     }
   }
@@ -181,13 +195,17 @@ export function dedupeSegments(raw) {
   return [...byKey.values()].map((s, i) => ({ id: i + 1, ...s }));
 }
 
-export async function readUrl(context, url, { timeoutSeconds = 60, extraWaitMs = 1500, waitFor, ignoreSelectors = [], screenshotPath }) {
+export async function readUrl(
+  context,
+  url,
+  { timeoutSeconds = 60, extraWaitMs = 1500, waitFor, ignoreSelectors = [], screenshotPath, scrollLimits },
+) {
   const page = await context.newPage();
   try {
     const response = await page.goto(url, { waitUntil: "load", timeout: timeoutSeconds * 1000 });
     await page.waitForLoadState("networkidle", { timeout: timeoutSeconds * 1000 }).catch(() => {});
     if (waitFor) await page.waitForSelector(waitFor, { timeout: timeoutSeconds * 1000 });
-    await autoScroll(page);
+    await autoScroll(page, scrollLimits);
     await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(extraWaitMs);
     const result = await page.evaluate(readPage, ignoreSelectors);

@@ -22,7 +22,7 @@
     "login": "node src/cli.js login",
     "test": "node --test tests/*.test.js",
     "version": "node scripts/changelog.mjs && (git add CHANGELOG.md || true)",
-    "test:smoke": "node scripts/smoke-test.mjs"
+    "test:smoke": "node scripts/smoke-test.mjs && node --test tests/browser/*.test.js"
   },
   "keywords": [
     "i18n",
