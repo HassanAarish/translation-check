@@ -45,3 +45,18 @@ test("an unknown command exits with code 2", async () => {
     return true;
   });
 });
+
+test("bad --width and non-web URLs are usage errors (exit code 2)", async () => {
+  const cases = [
+    [["check", "https://example.com/fr", "--width", "390px"], /--width must be a positive whole number/],
+    [["check", "javascript:alert(1)"], /Not a valid URL: javascript:alert\(1\)/],
+    [["check", "https://example.com/fr", "--source", "file:///etc/passwd"], /Not a valid URL: file:/],
+  ];
+  for (const [args, message] of cases) {
+    await assert.rejects(run(process.execPath, [CLI, ...args]), (error) => {
+      assert.equal(error.code, 2);
+      assert.match(error.stderr, message);
+      return true;
+    });
+  }
+});

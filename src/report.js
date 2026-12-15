@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
+import { isWebUrl } from "./config.js";
 
 const RANK = { high: 0, medium: 1, low: 2 };
 const COLORS = { high: "\x1b[31m", medium: "\x1b[33m", low: "\x1b[36m" };
@@ -80,7 +81,7 @@ function pageHtml(result, index) {
     .join("\n");
   const clipped = result.segments.filter((s) => s.clipped);
   return `<section>
-  <h2>${index + 1}. <a href="${esc(result.url)}">${esc(result.url)}</a></h2>
+  <h2>${index + 1}. ${isWebUrl(result.url) ? `<a href="${esc(result.url)}">${esc(result.url)}</a>` : esc(result.url)}</h2>
   <p class="muted">${esc(result.title)} · lang="${esc(result.htmlLang)}" · ${result.segments.length} texts read ·
   <strong class="high">${result.counts.high} high</strong> · <strong class="medium">${result.counts.medium} medium</strong> · <strong class="low">${result.counts.low} low</strong>
   ${result.screenshot ? ` · <a href="${esc(result.screenshot)}">full-page screenshot</a>` : ""}</p>

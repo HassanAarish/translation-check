@@ -59,6 +59,25 @@ export function parseLang(value) {
   };
 }
 
+/** True for an http: or https: URL, the only kinds of page the tool reads (and links to in reports). */
+export function isWebUrl(value) {
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
+/** "390" -> 390. Throws a clear error for anything but a positive whole number ("390px", "0", "1.5"). */
+export function parseWidth(value) {
+  if (value === undefined) return undefined;
+  const text = String(value).trim();
+  if (!/^\d+$/.test(text) || Number(text) < 1) {
+    throw new Error(`--width must be a positive whole number of pixels, e.g. --width 390 (got "${value}")`);
+  }
+  return Number(text);
+}
+
 export function languageInfo(lang, locale) {
   const base = LANGUAGES[lang] ?? { name: lang, locale: lang, other: lang === "en" ? null : "en" };
   const loc = locale ?? base.locale;

@@ -1,10 +1,10 @@
-import { mkdir } from "node:fs/promises";
+import { access, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
 import { languageInfo } from "./config.js";
 import { NAME, VERSION } from "./version.js";
 import { readUrl } from "./extract.js";
-import { runRules, runPageRules } from "./checks/rules.js";
+import { escapeRegExp, runRules, runPageRules } from "./checks/rules.js";
 import { isLanguageToolUp, runLanguageTool } from "./checks/languagetool.js";
 import { ollamaModels, runLlm } from "./checks/llm.js";
 import { countBySeverity, mergeIssues, printPage, sortIssues, writeReports } from "./report.js";
@@ -23,8 +23,8 @@ export function guessSourceUrl(url, lang, sourceLang, locale) {
     return u.toString();
   }
   // "/fr/…", "/fr-ca/…" or "/fr_CA/…" -> "/…"
-  const codes = [locale, lang].filter(Boolean).flatMap((c) => [c, c.replace("-", "_")]);
-  const prefix = new RegExp(`^/(?:${codes.join("|")})(?=/|$)`, "i");
+  const codes = [locale, lang].filter(Boolean).flatMap((c) => [c, c.replaceAll("-", "_")]);
+  const prefix = new RegExp(`^/(?:${codes.map(escapeRegExp).join("|")})(?=/|$)`, "i");
   if (prefix.test(u.pathname)) {
     u.pathname = u.pathname.replace(prefix, "") || "/";
     return u.toString();
@@ -51,14 +51,41 @@ export async function readSourceTexts(context, sourceUrl, options, read = readUr
   return { texts: new Set(source.segments.map((s) => s.text)) };
 }
 
+/**
+ * Creates `<out>/<stamp>` for the report, or `<stamp>-2`, `<stamp>-3`… when a run that
+ * started in the same second already has that folder. Returns the folder's path.
+ */
+export async function makeReportDir(out, stamp) {
+  await mkdir(out, { recursive: true });
+  for (let n = 1; ; n++) {
+    const dir = path.resolve(out, n === 1 ? stamp : `${stamp}-${n}`);
+    try {
+      await mkdir(dir);
+      return dir;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
+}
+
+/** Fails early, with a clear message, when the --auth session file doesn't exist. */
+export async function checkAuthFile(file) {
+  if (!file) return;
+  try {
+    await access(file);
+  } catch {
+    throw new Error(`--auth: no file at ${path.resolve(file)} (save a session first with the login command)`);
+  }
+}
+
 export async function runCheck(urls, opts, config) {
+  await checkAuthFile(opts.auth);
   const lang = opts.lang;
   const info = languageInfo(lang, opts.locale);
   const sourceLang = opts.sourceLang ?? info.other;
   // Glossary entries for the language ("fr") and for the exact locale ("fr-CA") both apply.
   const glossary = [...(config.glossary?.[lang] ?? []), ...(config.glossary?.[info.locale] ?? [])];
   const startedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  const outDir = path.resolve(opts.out, startedAt.replace(/[:]/g, "-"));
 
   // Which optional checks can run?
   const checks = ["rules"];
@@ -89,22 +116,24 @@ export async function runCheck(urls, opts, config) {
   for (const note of notes) console.warn(`! ${note}`);
 
   const browser = await chromium.launch({ headless: !opts.headed });
-  // Created only once the browser has started, so a failed start leaves no empty report folder.
-  await mkdir(path.join(outDir, "screenshots"), { recursive: true });
-  const makeContext = (locale) =>
-    browser.newContext({
-      storageState: opts.auth || undefined,
-      locale,
-      extraHTTPHeaders: { "Accept-Language": locale },
-      viewport: { width: opts.width ?? config.browser.width, height: config.browser.height },
-      ignoreHTTPSErrors: true,
-    });
-  const context = await makeContext(info.locale);
-  const sourceContext =
-    opts.compare && sourceLang ? await makeContext(languageInfo(sourceLang).locale) : null;
-
   const pages = [];
+  let outDir;
   try {
+    const makeContext = (locale) =>
+      browser.newContext({
+        storageState: opts.auth || undefined,
+        locale,
+        extraHTTPHeaders: { "Accept-Language": locale },
+        viewport: { width: opts.width ?? config.browser.width, height: config.browser.height },
+        ignoreHTTPSErrors: true,
+      });
+    const context = await makeContext(info.locale);
+    const sourceContext =
+      opts.compare && sourceLang ? await makeContext(languageInfo(sourceLang).locale) : null;
+    // Created only once the browser and its pages are ready, so a failed start leaves no empty report folder.
+    outDir = await makeReportDir(opts.out, startedAt.replace(/[:]/g, "-"));
+    await mkdir(path.join(outDir, "screenshots"), { recursive: true });
+
     for (const url of urls) {
       console.log(`\n→ Reading ${url}`);
       const result = {
