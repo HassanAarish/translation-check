@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `--width 390px` (or any value that isn't a positive whole number) gave a cryptic browser error. It's now refused with a clear message and exit code 2.
+- A wrong `--auth` path left an empty report folder behind and the browser open. The file is now checked first (`--auth: no file at …`), the browser is always closed, and the report folder is created only once the browser is ready.
+- snake_case inside an email or a URL ("support_team@acme.com") was reported as a raw code value, and "null" or "undefined" in a URL as a broken value. Emails and URLs are now left out of those two checks.
+- Guessing the source-language URL only turned the first hyphen of a locale into an underscore (`zh-Hant-TW`), and a `--lang` with regex characters could break it. Both are fixed.
+- Two runs started in the same second wrote to the same report folder. The second one now gets its own folder, with `-2` (`-3`…) added to the name.
+- Only `http://` and `https://` URLs are accepted (for the pages and `--source`), and the HTML report only links to those.
+
 ## [0.1.3] - 2026-12-15
 
 ### Fixed

@@ -87,7 +87,7 @@ translation-check check https://example.com/fr/pricing --width 390
 translation-check check https://example.com/fr --config my-project.config.json
 ```
 
-At the end it prints where the report is, e.g. `reports/2026-11-13T09-00-00Z/report.html`, in the folder you ran the command from. Open it in a browser. It has:
+At the end it prints where the report is, e.g. `reports/2026-11-13T09-00-00Z/report.html`, in the folder you ran the command from (a second run in the same second gets `…Z-2`). Open it in a browser. It has:
 - every issue per page, in page order, filterable by severity, with a suggested fix
 - where each text is on the page (element path)
 - a full-page screenshot
@@ -140,7 +140,7 @@ Check options
     --no-languagetool   Skip spelling and grammar
 -m, --model <name>      Ollama model (default: qwen3:8b)
     --wait-for <css>    Wait for an element before reading (slow pages)
-    --width <px>        Browser width (390 = phone)
+    --width <px>        Browser width in pixels, a whole number (390 = phone)
     --no-screenshots    Do not save screenshots
     --headed            Show the browser while it works
 -o, --out <dir>         Report folder (default: reports, in the current folder)

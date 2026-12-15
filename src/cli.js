@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { loadConfig, parseLang } from "./config.js";
+import { isWebUrl, loadConfig, parseLang, parseWidth } from "./config.js";
 import { PACKAGE, VERSION } from "./version.js";
 import { isMissingBrowser } from "./setup.js";
 
@@ -110,13 +110,10 @@ async function main() {
     urls.push(...lines.map((l) => l.trim()).filter((l) => l && !l.startsWith("#")));
   }
   if (!urls.length) throw new Error("Give at least one URL (or --file). Run with --help for examples.");
-  for (const url of urls) {
-    try {
-      new URL(url);
-    } catch {
-      throw new Error(`Not a valid URL: ${url} (include http:// or https://)`);
-    }
+  for (const url of [...urls, values.source].filter(Boolean)) {
+    if (!isWebUrl(url)) throw new Error(`Not a valid URL: ${url} (only http:// and https:// pages can be checked)`);
   }
+  const width = parseWidth(values.width);
   if (values.source && urls.length > 1) {
     throw new Error("--source only works with a single URL; for several pages rely on the automatic guess.");
   }
@@ -139,7 +136,7 @@ async function main() {
       languagetool: values.languagetool,
       model: values.model,
       waitFor: values["wait-for"],
-      width: values.width ? Number(values.width) : undefined,
+      width,
       screenshots: values.screenshots,
       headed: values.headed,
       out: values.out,

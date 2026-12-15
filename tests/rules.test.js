@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { isAllowlisted, isSameInBoth, leftoverReason, runRules, runPageRules } from "../src/checks/rules.js";
 import { buildChunks, segmentAt } from "../src/checks/languagetool.js";
 import { dedupeSegments } from "../src/extract.js";
-import { mergeIssues } from "../src/report.js";
+import { mergeIssues, writeReports } from "../src/report.js";
 import { guessSourceUrl } from "../src/check.js";
-import { deepMerge, languageInfo, mergeConfig, parseLang } from "../src/config.js";
+import { deepMerge, isWebUrl, languageInfo, mergeConfig, parseLang, parseWidth } from "../src/config.js";
 
 const seg = (text, id = 1, kind = "text") => ({ id, text, kind });
 const fr = { lang: "fr", sourceLang: "en", allowlist: ["Acme Cloud", "Acme Cloud Pro", "Pro"], sameInBoth: ["total", "description"] };
@@ -154,4 +154,56 @@ test("the version comes from package.json", async () => {
   const { VERSION } = await import("../src/version.js");
   const { readFileSync } = await import("node:fs");
   assert.equal(VERSION, JSON.parse(readFileSync(new URL("../package.json", import.meta.url))).version);
+});
+
+test("snake_case inside emails and URLs is not a raw code value", () => {
+  const texts = [
+    "Écrivez à support_team@acme.com",
+    "Voir https://example.com/user_settings/null",
+    "Consultez acme_docs.io/getting_started",
+    "Statut : past_due — support_team@acme.com",
+  ];
+  const issues = runRules(texts.map((t, i) => seg(t, i + 1)), fr);
+  assert.deepEqual(issues.map((i) => [i.segmentId, i.type, i.problem.match(/"([^"]+)"/)[1]]), [[4, "raw-value", "past_due"]]);
+});
+
+test("source URL guess handles multi-part locales and regex characters", () => {
+  assert.equal(guessSourceUrl("https://example.com/zh-Hant-TW/a", "zh", "en", "zh-Hant-TW"), "https://example.com/a");
+  assert.equal(guessSourceUrl("https://example.com/zh_Hant_TW/a", "zh", "en", "zh-Hant-TW"), "https://example.com/a");
+  assert.equal(guessSourceUrl("https://example.com/fr/a", "fr(", "en"), null);
+  assert.equal(guessSourceUrl("https://example.com/frx/a", "fr.", "en"), null);
+});
+
+test("only http and https URLs are accepted", () => {
+  assert.ok(isWebUrl("https://example.com/fr"));
+  assert.ok(isWebUrl("http://localhost:5173/?lang=fr"));
+  assert.ok(!isWebUrl("javascript:alert(1)"));
+  assert.ok(!isWebUrl("file:///etc/passwd"));
+  assert.ok(!isWebUrl("example.com/fr"));
+});
+
+test("--width must be a positive whole number", () => {
+  assert.equal(parseWidth(undefined), undefined);
+  assert.equal(parseWidth("390"), 390);
+  for (const bad of ["390px", "0", "-390", "1.5", "", "abc"]) {
+    assert.throws(() => parseWidth(bad), /--width must be a positive whole number/);
+  }
+});
+
+test("the HTML report only links to http and https pages", async () => {
+  const { mkdtemp, readFile, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const path = await import("node:path");
+  const dir = await mkdtemp(path.join(tmpdir(), "tc-report-"));
+  try {
+    const page = (url) => ({ url, title: "", htmlLang: "fr", segments: [], issues: [], counts: { high: 0, medium: 0, low: 0 }, skipped: [] });
+    const run = { tool: "t", version: "0", startedAt: "x", language: "fr", languageName: "French", checks: ["rules"], model: null };
+    await writeReports(dir, { ...run, pages: [page("javascript:alert(1)"), page("https://example.com/fr")] });
+    const html = await readFile(path.join(dir, "report.html"), "utf8");
+    assert.ok(!html.includes('href="javascript:'));
+    assert.ok(html.includes("javascript:alert(1)"));
+    assert.ok(html.includes('<a href="https://example.com/fr">'));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

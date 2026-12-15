@@ -1,6 +1,6 @@
 import { STOPWORDS, UI_WORDS } from "../wordlists.js";
 
-const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Lower-case words, split on spaces, punctuation and apostrophes ("l'application" -> l, application). */
 export function tokenize(text) {
@@ -18,17 +18,21 @@ export function languageVotes(text) {
   return { en, fr, words: words.length };
 }
 
+/** Replaces emails, URLs and bare domains with a space ("support_team@acme.com" is not a code value). */
+export function stripLinks(text) {
+  return text
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, " ")
+    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, " ")
+    .replace(/\b[\w-]+\.(?:com|ca|org|net|io)\b\S*/gi, " ");
+}
+
 /** True when nothing is left after removing allowed names, emails, URLs, numbers and symbols. */
 export function isAllowlisted(text, allowlist = []) {
   let rest = text;
   for (const term of [...allowlist].sort((a, b) => b.length - a.length)) {
     rest = rest.replace(new RegExp(`(?<![\\p{L}])${escapeRegExp(term)}(?![\\p{L}])`, "giu"), " ");
   }
-  rest = rest
-    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, " ")
-    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, " ")
-    .replace(/\b[\w-]+\.(?:com|ca|org|net|io)\b\S*/gi, " ");
-  return !/\p{L}{2,}/u.test(rest);
+  return !/\p{L}{2,}/u.test(stripLinks(rest));
 }
 
 /** Every word is one that means the same in both languages (e.g. "Total", "Description"). */
@@ -122,7 +126,9 @@ export function runRules(segments, options) {
         problem: `Unfilled placeholder "${placeholder[0]}" is shown to the user.`,
       });
     }
-    const broken = text.match(/\[object Object\]|\bundefined\b|\bNaN\b|\bnull\b|Invalid Date/);
+    // Emails and URLs are left out: "support_team@acme.com" or "/api/null" in a link are not leaks.
+    const visible = stripLinks(text);
+    const broken = visible.match(/\[object Object\]|\bundefined\b|\bNaN\b|\bnull\b|Invalid Date/);
     if (broken) {
       add(segment, {
         type: "broken-value",
@@ -130,7 +136,7 @@ export function runRules(segments, options) {
         problem: `"${broken[0]}" is shown to the user — a value failed to render.`,
       });
     }
-    const code = text.match(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b|\b[a-z]+(?:_[a-z]+)+\b/);
+    const code = visible.match(/\b[A-Z][A-Z0-9]+(?:_[A-Z0-9]+)+\b|\b[a-z]+(?:_[a-z]+)+\b/);
     if (code && !allowed) {
       add(segment, {
         type: "raw-value",
